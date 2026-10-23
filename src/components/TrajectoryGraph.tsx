@@ -1,5 +1,8 @@
 const VW = 960;
 const VH = 500;
+// Crop the empty top/bottom margins so the graph fits in the hero.
+const VIEW_Y = 60;
+const VIEW_H = 400;
 
 type NodeType = "past" | "current" | "upcoming";
 type LabelDir = "above" | "below";
@@ -33,7 +36,7 @@ const NODES: TNode[] = [
     label: "B.S. Mathematics",
     sublabel: "Universidad de Murcia",
     years: "2017 – 2022",
-    cx: 295,
+    cx: 270,
     cy: 140,
     r: 22,
     type: "past",
@@ -44,7 +47,7 @@ const NODES: TNode[] = [
     label: "B.S. Computer Science",
     sublabel: "Universidad de Murcia",
     years: "2017 – 2022",
-    cx: 295,
+    cx: 270,
     cy: 360,
     r: 22,
     type: "past",
@@ -55,7 +58,7 @@ const NODES: TNode[] = [
     label: "M.S. Big Data",
     sublabel: "Universidad de Murcia",
     years: "2022 – 2023",
-    cx: 510,
+    cx: 460,
     cy: 250,
     r: 22,
     type: "past",
@@ -66,7 +69,7 @@ const NODES: TNode[] = [
     label: "Ph.D. Computer Science",
     sublabel: "University of Murcia · AI Research",
     years: "2023 – Present",
-    cx: 722,
+    cx: 650,
     cy: 250,
     r: 30,
     type: "current",
@@ -77,17 +80,24 @@ const NODES: TNode[] = [
     label: "Research Stay",
     sublabel: "Univ. Osnabrück + DFKI",
     years: "2026 · Germany · 3 months",
-    cx: 722,
+    cx: 650,
     cy: 375,
     r: 22,
     type: "past",
     labelDir: "below",
   },
+  {
+    id: "defence",
+    label: "Thesis Defence",
+    sublabel: "Ph.D. · Univ. Murcia",
+    years: "Planned · Dec 2026",
+    cx: 860,
+    cy: 250,
+    r: 25,
+    type: "upcoming",
+    labelDir: "below",
+  },
 ];
-
-// cx: 900,
-// cy: 250,
-// r: 25,
 
 const EDGES = [
   { from: "institute", to: "bsmath", upcoming: false },
@@ -96,6 +106,7 @@ const EDGES = [
   { from: "bscs", to: "master", upcoming: false },
   { from: "master", to: "phd", upcoming: false },
   { from: "phd", to: "research", upcoming: false },
+  { from: "phd", to: "defence", upcoming: true },
 ];
 
 function getPath(fromId: string, toId: string): string {
@@ -105,13 +116,13 @@ function getPath(fromId: string, toId: string): string {
   return `M ${from.cx} ${from.cy} C ${mx} ${from.cy}, ${mx} ${to.cy}, ${to.cx} ${to.cy}`;
 }
 
-export const TrajectoryGraph = () => {
+export const TrajectoryGraph = ({ className = "" }: { className?: string }) => {
   return (
     <div className="w-full overflow-x-auto">
       <div className="min-w-[580px]">
         <svg
-          viewBox={`0 0 ${VW} ${VH}`}
-          className="w-full"
+          viewBox={`0 ${VIEW_Y} ${VW} ${VIEW_H}`}
+          className={`w-full ${className}`}
           aria-label="Academic trajectory diagram"
         >
           <defs>
@@ -388,7 +399,7 @@ export const TrajectoryGraph = () => {
                       letterSpacing="1.2"
                       fontFamily="'JetBrains Mono', 'Fira Code', monospace"
                     >
-                      UPCOMING ✈
+                      PLANNED
                     </text>
                   </g>
                 )}

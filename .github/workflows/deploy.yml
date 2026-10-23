@@ -29,8 +29,9 @@ jobs:
         run: npm ci
 
       # ── Generate CV ────────────────────────────────────────────
+      # Only the academic CV is published on the website.
       - name: Generate LaTeX sections from data
-        run: npm run cv:generate
+        run: npm run cv:generate:academic
 
       - name: Install tectonic
         uses: wtfjoke/setup-tectonic@v3
@@ -48,7 +49,7 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if tectonic cv/template.tex --outdir cv; then
+            if tectonic cv/academic.tex --outdir cv; then
               exit 0
             fi
 
@@ -61,7 +62,7 @@ jobs:
           exit 1
 
       - name: Copy CV PDF to public
-        run: cp cv/template.pdf public/cv.pdf
+        run: cp cv/academic.pdf public/cv.pdf
 
       # ── Build site ─────────────────────────────────────────────
       - name: Type-check site

@@ -24,7 +24,7 @@ with scientific and healthcare data serving as challenging application domains.
 
 - **Structure-Aware Contrastive Learning for Biomedical Embeddings** — A
   neuro-symbolic alignment framework combining language-model adaptation,
-  contrastive learning, and knowledge-graph structure. Accepted at IJCAI-ECAI
+  contrastive learning, and knowledge-graph structure. Published at IJCAI-ECAI
   2026.
 
 - **GO3: A fast and lightweight library for semantic similarity of GO terms and
@@ -58,3 +58,25 @@ with scientific and healthcare data serving as challenging application domains.
 - [Google Scholar](https://scholar.google.es/citations?user=7asCEJwAAAAJ)
 - [LinkedIn](https://linkedin.com/in/jose-luis-mellina)
 - [Email](mailto:joseluis.mellinaa@um.es)
+
+## CV variants
+
+- Academic AI research CV: `npm run cv:build` (outputs `cv/academic.pdf` and
+  copies it to `public/cv.pdf`). This is the only CV published on the website,
+  both locally and in the deploy workflow.
+- General ML / industry CV: `npm run cv:build:industry` (outputs
+  `cv/template.pdf`, for targeted applications only).
+- Bioinformatics / biomedical AI CV: `npm run cv:build:bio` (outputs
+  `cv/bioinformatics.pdf`, for targeted applications only).
+
+All builds require Tectonic on `PATH`. The biomedical version uses a single-column
+layout with selectable text and includes all six publications. Its wording is
+maintained in `cv/bioinformatics.ts`; publication metadata comes from
+`src/data/papers.ts`. See `cv/bioinformatics-review.md` for source checks and
+positioning notes.
+
+The academic version includes full author lists, scientific contributions,
+research projects, academic service, presentations, and teaching. Its wording is
+maintained in `cv/academic.ts`, including the thesis defence planned for December
+2026. Teaching and service are sourced from `src/data/teaching.ts` and
+`src/data/activities.ts`.

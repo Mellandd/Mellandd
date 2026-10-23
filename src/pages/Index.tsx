@@ -27,52 +27,67 @@ const Index = () => {
       <ParticleBackground />
 
       {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center px-4">
-        <div className="container mx-auto max-w-4xl text-center">
+      <section className="relative min-h-screen flex items-center px-4 pt-20 pb-16">
+        <div className="container mx-auto max-w-6xl">
           <div className="stagger-children">
-            {/* Profile Photo */}
-            <div className="flex justify-center mb-6">
+            <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-8 text-center md:text-left mb-8">
+              {/* Profile Photo */}
               <img
                 src={`${import.meta.env.BASE_URL}profile.jpg`}
                 alt={profile.name}
-                className="w-36 h-36 rounded-full object-cover border-2 border-primary/40 glow-border"
+                className="w-24 h-24 md:w-28 md:h-28 shrink-0 rounded-full object-cover border-2 border-primary/40 glow-border"
               />
+
+              <div className="flex-1">
+                {/* Positioning */}
+                <p className="text-primary font-mono text-xs md:text-sm uppercase tracking-[0.22em] mb-3">
+                  AI research · Deep learning
+                </p>
+
+                {/* Name */}
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-3 tracking-tight">
+                  <span className="glow-text">{profile.name}</span>
+                </h1>
+
+                {/* Title */}
+                <h2 className="text-lg md:text-xl text-muted-foreground mb-2">
+                  {profile.title}
+                </h2>
+
+                {/* Tagline */}
+                <p className="text-base md:text-lg text-muted-foreground/80 max-w-2xl mx-auto md:mx-0 mb-2">
+                  {profile.tagline}
+                </p>
+
+                {/* Affiliation */}
+                <p className="text-sm text-muted-foreground mb-5">
+                  {profile.affiliation.department} · {profile.affiliation.university}
+                </p>
+
+                {/* CTA Buttons */}
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
+                  <Button asChild size="lg" className="glow">
+                    <Link to="/about">
+                      About &amp; contact
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Link>
+                  </Button>
+                  <CvActions compact />
+                </div>
+              </div>
             </div>
 
-            {/* Positioning */}
-            <p className="text-primary font-mono text-xs md:text-sm uppercase tracking-[0.22em] mb-4">
-              AI research · Deep learning
-            </p>
-
-            {/* Name */}
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-4 tracking-tight">
-              <span className="glow-text">{profile.name}</span>
-            </h1>
-
-            {/* Title */}
-            <h2 className="text-xl md:text-2xl text-muted-foreground mb-6">
-              {profile.title}
-            </h2>
-
-            {/* Tagline */}
-            <p className="text-lg md:text-xl text-muted-foreground/80 max-w-2xl mx-auto mb-8">
-              {profile.tagline}
-            </p>
-
-            {/* Affiliation */}
-            <p className="text-sm text-muted-foreground mb-8">
-              {profile.affiliation.department} · {profile.affiliation.university}
-            </p>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              <Button asChild size="lg" className="glow">
-                <Link to="/about">
-                  About &amp; contact
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-              <CvActions compact />
+            {/* Academic Trajectory */}
+            <div className="rounded-xl border border-border bg-card/40 backdrop-blur-sm px-4 py-3 md:px-6 md:py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
+                  Academic trajectory
+                </p>
+                <p className="font-mono text-[11px] md:text-xs px-2.5 py-1 rounded border border-[hsl(38_95%_58%/0.4)] bg-[hsl(38_95%_58%/0.1)] text-[hsl(38_95%_65%)]">
+                  Next: {profile.nextMilestone.label} · {profile.nextMilestone.date}
+                </p>
+              </div>
+              <TrajectoryGraph className="max-h-[max(18rem,calc(100vh-29rem))]" />
             </div>
           </div>
         </div>
@@ -167,19 +182,6 @@ const Index = () => {
               <ProjectCard key={project.id} project={project} />
             ))}
           </div>
-        </SectionWrapper>
-
-        {/* Academic Trajectory */}
-        <SectionWrapper>
-          <div className="mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold mb-2">
-              Academic <span className="text-primary">Trajectory</span>
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Mathematics and computer science foundations, followed by advanced AI research.
-            </p>
-          </div>
-          <TrajectoryGraph />
         </SectionWrapper>
 
         {/* Recent Blog Posts */}

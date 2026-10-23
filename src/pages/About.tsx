@@ -132,8 +132,8 @@ const About = () => {
               <div className="p-6 rounded-lg border border-primary/30 bg-primary/5">
                 <h3 className="font-semibold mb-4">Curriculum Vitae</h3>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Download my AI-focused CV for research expertise, selected projects,
-                  publications, teaching, and academic service.
+                  Download my academic CV: research experience, publications, projects,
+                  teaching, and academic service.
                 </p>
                 <CvActions />
               </div>

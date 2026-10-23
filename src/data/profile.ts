@@ -51,6 +51,10 @@ interface Profile {
     university: string;
     lab: string;
   };
+  nextMilestone: {
+    label: string;
+    date: string;
+  };
   bio: string;
   researchInterests: string[];
   expertise: ExpertiseArea[];
@@ -82,7 +86,11 @@ export const profile: Profile = {
     university: "University of Murcia",
     lab: "Bio IA Lab",
   },
-  bio: `I'm an AI researcher and PhD candidate developing deep learning methods for language, graphs, and structured knowledge. My work spans large language models, graph neural networks, representation learning, knowledge graphs, and explainable AI.
+  nextMilestone: {
+    label: "PhD thesis defence",
+    date: "Dec 2026",
+  },
+  bio: `I'm an AI researcher and PhD candidate, with my thesis defence planned for December 2026, developing deep learning methods for language, graphs, and structured knowledge. My work spans large language models, graph neural networks, representation learning, knowledge graphs, and explainable AI.
 
 I study how learned representations can be aligned with structured knowledge, made easier to interpret, and deployed reliably under real-world constraints. My research includes contrastive fine-tuning of language models, heterogeneous graph learning, embedding interpretation, link prediction, and concept-drift-aware prediction.
 
@@ -182,7 +190,7 @@ I validate these methods in demanding scientific and healthcare settings, but th
     {
       degree: "Ph.D. in Computer Science",
       institution: "University of Murcia",
-      years: "2023 - Present",
+      years: "2023 - 2026 (expected)",
       focus: "Artificial Intelligence",
     },
     {
@@ -211,7 +219,7 @@ I validate these methods in demanding scientific and healthcare settings, but th
   },
   cv: {
     path: "cv.pdf",
-    downloadName: "jose-luis-mellina-ai-research-cv.pdf",
+    downloadName: "jose-luis-mellina-academic-cv.pdf",
     industryTitle: "Machine Learning Research Engineer · LLMs, Graph ML & High-Performance AI",
     summary:
       "I'm a machine learning researcher and PhD candidate with degrees in computer science and mathematics. I like building models that are not only interesting on paper, but useful and reliable in practice. My work focuses on language models, graph neural networks, and structured knowledge. I usually work across the whole process, from shaping the research question and running experiments to writing and optimizing the final software. I have also collaborated with international research teams and industry partners.",

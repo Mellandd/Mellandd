@@ -3,6 +3,8 @@ dist
 
 # CV build artifacts
 cv/sections/
+cv/sections-bioinformatics/
+cv/sections-academic/
 cv/*.pdf
 cv/*.log
 public/cv.pdf

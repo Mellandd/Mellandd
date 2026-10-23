@@ -37,6 +37,7 @@ export const conferenceParticipations: ConferenceParticipation[] = [
     name: "International Joint Conference on Artificial Intelligence and European Conference on Artificial Intelligence (IJCAI-ECAI)",
     shortName: "IJCAI-ECAI",
     role: "Oral and Poster Presentation",
+    location: "Bremen, Germany",
     year: 2026,
   },
   {
