@@ -3,19 +3,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { profile as generalProfile } from "../src/data/profile.ts";
 import { bioinformaticsProfile, biomedicalProjects } from "./bioinformatics.ts";
-import { academicProfile, academicContributions, academicPublicationNotes } from "./academic.ts";
 import { papers, type Paper } from "../src/data/papers.ts";
 import { projects } from "../src/data/projects.ts";
-import { reviewingActivities, conferenceParticipations } from "../src/data/activities.ts";
-import { courses } from "../src/data/teaching.ts";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const bioinformatics = process.argv.includes("--bioinformatics");
-const academic = process.argv.includes("--academic");
-if (bioinformatics && academic) throw new Error("Choose one CV variant per invocation.");
-const variant = academic ? "Academic" : bioinformatics ? "Bioinformatics" : "Industry";
-const profile = academic ? academicProfile : bioinformatics ? bioinformaticsProfile : generalProfile;
-const outputDirectory = join(currentDirectory, academic ? "sections-academic" : bioinformatics ? "sections-bioinformatics" : "sections");
+// The academic CV has its own generator: cv/generate-academic.ts.
+const variant = bioinformatics ? "Bioinformatics" : "Industry";
+const profile = bioinformatics ? bioinformaticsProfile : generalProfile;
+const outputDirectory = join(currentDirectory, bioinformatics ? "sections-bioinformatics" : "sections");
 mkdirSync(outputDirectory, { recursive: true });
 
 function escapeLatex(value: string): string {
@@ -79,7 +75,7 @@ function generateMetadata(): string {
     "\\hypersetup{",
     `  pdftitle={${variant} CV - ${escapeLatex(profile.name)}},`,
     `  pdfauthor={${escapeLatex(profile.name)}},`,
-    `  pdfsubject={${academic ? "Academic research in interpretable machine learning and representation learning" : bioinformatics ? "Bioinformatics and biomedical machine learning" : "Machine learning research engineering"} curriculum vitae},`,
+    `  pdfsubject={${bioinformatics ? "Bioinformatics and biomedical machine learning" : "Machine learning research engineering"} curriculum vitae},`,
     `  pdfkeywords={${escapeLatex(profile.skills.flatMap((group) => group.skills).join(", "))}},`,
     "  pdfcreator={LaTeX with Tectonic},",
     "  pdfdisplaydoctitle=true",
@@ -88,7 +84,7 @@ function generateMetadata(): string {
 }
 
 function generateHeader(): string {
-  if (bioinformatics || academic) {
+  if (bioinformatics) {
     return [
       `{\\fontsize{24}{27}\\selectfont\\bfseries ${escapeLatex(profile.name)}}\\par`,
       `{\\large\\color{accent} ${escapeLatex(profile.cv.industryTitle)}}\\par`,
@@ -130,7 +126,7 @@ function generateSkills(): string {
 }
 
 function generateExperience(): string {
-  const lines = [`\\section{${academic ? "Research Experience" : "Experience"}}`];
+  const lines = ["\\section{Experience}"];
   for (const experience of profile.experience) {
     const organization = experience.url
       ? link(experience.url, experience.organization)
@@ -145,14 +141,6 @@ ${itemize(experience.highlights)}
 }
 
 function generateImpact(): string {
-  if (academic) {
-    return [
-      "\\section{Selected Scientific Contributions}",
-      ...academicContributions.map((entry) =>
-        `\\contributionentry{${escapeLatex(entry.title)}}{${escapeLatex(entry.description)}}`
-      ),
-    ].join("\n");
-  }
   if (bioinformatics) {
     const lines = ["\\section{Selected Research Projects}"];
     biomedicalProjects.forEach((project, index) => {
@@ -204,20 +192,6 @@ function generateEducation(): string {
 }
 
 function generatePublications(): string {
-  if (academic) {
-    const ownNames = new Set(profile.publicationNames.map(normalizeAuthor));
-    return [
-      "\\section{Publications}",
-      "Six peer-reviewed publications; four as first author. Author order follows each publication.\\par",
-      ...Object.entries(academicPublicationNotes).map(([id, note]) => {
-        const paper = requiredPaper(id);
-        const authors = paper.authors.map((author) => ownNames.has(normalizeAuthor(author))
-          ? `\\textbf{${escapeLatex(author)}}` : escapeLatex(author)).join(", ");
-        return `\\academicpublication{${escapeLatex(paper.title)}}{${authors}}{${escapeLatex(paper.venue.trim())}, ${paper.year}}{${paperLinks(paper)}}{${escapeLatex(note)}}`;
-      }),
-      `\\noindent{\\small Full publication record: ${link(profile.social.scholar, "Google Scholar")}.}`,
-    ].join("\n");
-  }
   const selected = (bioinformatics ? [
     "structure-aware-biomedical-embeddings", "go3", "coexp", "phenolinker", "deibo", "long-covid",
   ] : [
@@ -234,49 +208,6 @@ function generatePublications(): string {
         `\\publicationentry{${escapeLatex(paper.title)}}{${escapeLatex(paper.venue.trim())}, ${paper.year}${bioinformatics ? (generalProfile.publicationNames.includes(paper.authors[0]) ? " | First author" : " | Co-author") : ""}}{${paperLinks(paper)}}`
     ),
     `\\noindent{\\footnotesize\\color{muted}${bioinformatics ? "Six peer-reviewed publications; four as first author." : "Four first-author works selected from six peer-reviewed publications."} Full list on ${link(profile.social.scholar, "Google Scholar")}.}`,
-  ].join("\n");
-}
-
-function normalizeAuthor(author: string): string {
-  return author.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
-}
-
-function generateResearchProjects(): string {
-  const calm = projects.find((project) => project.id === "calm");
-  const industry = projects.find((project) => project.id === "iarecgnn");
-  const go3 = projects.find((project) => project.id === "go3-project");
-  if (!calm || !industry || !go3?.links.github) throw new Error("Missing academic research project data");
-  return [
-    "\\section{Research Projects and Software}",
-    `\\contributionentry{CALM | Researcher | ${escapeLatex(calm.duration ?? "")}}{Research on multimodal methods to detect and adapt to concept drift, evaluated in public-health scenarios. ${escapeLatex((calm.partners ?? []).join(" and "))}. Project funding: ${escapeLatex(calm.funding ?? "")}.}`,
-    `\\contributionentry{IArecGNN | Researcher}{Inductive graph neural networks for recommendations involving previously unseen entities. University-industry research contract with ${escapeLatex((industry.funding ?? "").replace(/\.$/, ""))}.}`,
-    `\\contributionentry{GO3 | Open-source research software}{Rust core and Python API for semantic similarity of GO terms and genes, using PyO3 and Rayon. Published benchmarks report 3.6--12.5\\ensuremath{\\times} faster loading and up to 25\\ensuremath{\\times} faster gene-level similarity against comparison tools. ${link(go3.links.github, "Code")}.}`,
-  ].join("\n");
-}
-
-function generateAcademicService(): string {
-  return [
-    "\\section{Academic Service}",
-    ...reviewingActivities.map((entry) =>
-      `\\noindent\\textbf{${escapeLatex(entry.role)}} | ${escapeLatex(entry.venue)} | ${entry.years.join(", ")}\\par`
-    ),
-    "\\section{Conference Presentations and Participation}",
-    ...conferenceParticipations.map((entry) =>
-      `\\contributionentry{${escapeLatex(entry.shortName ?? entry.name)} | ${entry.year}}{${escapeLatex(entry.role)}${entry.location ? `; ${escapeLatex(entry.location)}` : ""}.}`
-    ),
-  ].join("\n");
-}
-
-function generateTeaching(): string {
-  const teaching = generalProfile.experience.find((entry) => entry.role.startsWith("Teaching Assistant"));
-  if (!teaching) throw new Error("Missing teaching appointment");
-  return [
-    "\\section{Teaching Experience}",
-    `\\noindent\\textbf{Teaching Assistant} | ${escapeLatex(teaching.organization)} | ${escapeLatex(teaching.years)}\\par`,
-    "Practical teaching in machine learning, deep learning, and knowledge representation.\\par",
-    ...[2025, 2024].map((year) =>
-      `\\noindent\\textbf{${year}:} ${courses.filter((course) => course.year === year).map((course) => escapeLatex(course.title)).join("; ")}.\\par`
-    ),
   ].join("\n");
 }
 
@@ -297,11 +228,6 @@ const sections: Record<string, () => string> = {
   education: generateEducation,
   papers: generatePublications,
   additional: generateAdditional,
-  ...(academic ? {
-    projects: generateResearchProjects,
-    service: generateAcademicService,
-    teaching: generateTeaching,
-  } : {}),
 };
 
 for (const [name, generate] of Object.entries(sections)) {

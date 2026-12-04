@@ -12,7 +12,7 @@
     "cv:build:industry": "npm run cv:generate:industry && tectonic cv/template.tex --outdir cv",
     "cv:generate:bio": "node --import tsx cv/generate-cv.ts --bioinformatics",
     "cv:build:bio": "npm run cv:generate:bio && tectonic cv/bioinformatics.tex --outdir cv",
-    "cv:generate:academic": "node --import tsx cv/generate-cv.ts --academic",
+    "cv:generate:academic": "node --import tsx cv/generate-academic.ts",
     "cv:build:academic": "npm run cv:generate:academic && tectonic cv/academic.tex --outdir cv",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
