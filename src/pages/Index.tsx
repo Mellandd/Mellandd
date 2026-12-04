@@ -1,212 +1,211 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ParticleBackground } from "@/components/ParticleBackground";
+import { ChevronDown, Download } from "lucide-react";
 import { SectionWrapper } from "@/components/SectionWrapper";
 import { PaperCard } from "@/components/PaperCard";
 import { ProjectCard } from "@/components/ProjectCard";
 import { BlogCard } from "@/components/BlogCard";
 import { TrajectoryGraph } from "@/components/TrajectoryGraph";
-import { CvActions } from "@/components/CvActions";
 import { profile } from "@/data/profile";
 import { papers } from "@/data/papers";
 import { projects } from "@/data/projects";
 import { blogPosts } from "@/data/blog";
+import { publicAssetUrl } from "@/lib/public-assets";
+
+// Which publication topics belong to each research line, so a line can open its papers.
+const areaTags: Record<string, string[]> = {
+  "Language Models": ["Large Language Models", "Contrastive Learning", "Representation Learning"],
+  "Graph Learning": ["Graph Neural Networks", "Heterogeneous Graphs", "Knowledge Graphs", "Link Prediction", "Graph-Based Methods", "Network Analysis"],
+  "Interpretable AI": ["Explainable AI", "Explainability"],
+  "Research Engineering": ["Research Software", "High-Performance Computing", "Rust", "Python"],
+};
+
+// GO3's benchmark, as its SoftwareX abstract states it.
+const go3Figures = [
+  { value: "5×", label: "faster loading than GOATOOLS" },
+  { value: "25×", label: "lower memory footprint" },
+  { value: "10³×", label: "faster gene comparisons" },
+];
 
 const Index = () => {
-  const featuredPapers = papers.filter((p) => p.featured).slice(0, 2);
+  const featuredPapers = papers.filter((p) => p.featured).slice(0, 4);
   const featuredProjects = projects.filter((p) => p.featured).slice(0, 2);
   const recentPosts = blogPosts.slice(0, 2);
+  const cvUrl = publicAssetUrl(profile.cv.path);
 
   const scrollToContent = () => {
-    document.getElementById("featured")?.scrollIntoView({ behavior: "smooth" });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("featured")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
   };
 
-  return (
-    <div className="min-h-screen">
-      <ParticleBackground />
+  // GO3, the project with figures, takes the wide column.
+  const [wideProject, narrowProject] = [...featuredProjects].sort(
+    (a, b) => Number(b.id === "go3-project") - Number(a.id === "go3-project"),
+  );
 
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center px-4 pt-20 pb-16">
-        <div className="container mx-auto max-w-6xl">
-          <div className="stagger-children">
-            <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-8 text-center md:text-left mb-8">
-              {/* Profile Photo */}
+  return (
+    <>
+      {/* Hero: the name over the trajectory */}
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="container">
+          <div className="hero__head">
+            <div className="hero__id" data-settle="" style={{ ["--i" as string]: 0 }}>
               <img
                 src={`${import.meta.env.BASE_URL}profile.jpg`}
                 alt={profile.name}
-                className="w-24 h-24 md:w-28 md:h-28 shrink-0 rounded-full object-cover border-2 border-primary/40 glow-border"
+                width={96}
+                height={96}
+                className="hero__portrait"
+                {...{ fetchpriority: "high" }}
               />
-
-              <div className="flex-1">
-                {/* Positioning */}
-                <p className="text-primary font-mono text-xs md:text-sm uppercase tracking-[0.22em] mb-3">
-                  AI research · Deep learning
-                </p>
-
-                {/* Name */}
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-3 tracking-tight">
-                  <span className="glow-text">{profile.name}</span>
-                </h1>
-
-                {/* Title */}
-                <h2 className="text-lg md:text-xl text-muted-foreground mb-2">
-                  {profile.title}
-                </h2>
-
-                {/* Tagline */}
-                <p className="text-base md:text-lg text-muted-foreground/80 max-w-2xl mx-auto md:mx-0 mb-2">
-                  {profile.tagline}
-                </p>
-
-                {/* Affiliation */}
-                <p className="text-sm text-muted-foreground mb-5">
-                  {profile.affiliation.department} · {profile.affiliation.university}
-                </p>
-
-                {/* CTA Buttons */}
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
-                  <Button asChild size="lg" className="glow">
-                    <Link to="/about">
-                      About &amp; contact
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Link>
-                  </Button>
-                  <CvActions compact />
-                </div>
-              </div>
+              <h1 id="hero-title">
+                Jose Luis
+                <br />
+                Mellina Andreu
+              </h1>
             </div>
 
-            {/* Academic Trajectory */}
-            <div className="rounded-xl border border-border bg-card/40 backdrop-blur-sm px-4 py-3 md:px-6 md:py-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
-                  Academic trajectory
-                </p>
-                <p className="font-mono text-[11px] md:text-xs px-2.5 py-1 rounded border border-[hsl(38_95%_58%/0.4)] bg-[hsl(38_95%_58%/0.1)] text-[hsl(38_95%_65%)]">
-                  Next: {profile.nextMilestone.label} · {profile.nextMilestone.date}
-                </p>
+            <div className="hero__aside" data-settle="" style={{ ["--i" as string]: 1 }}>
+              <p className="lead">
+                AI researcher building interpretable learning systems across language, graphs and structured knowledge.
+                <span className="cursor" aria-hidden="true" />
+              </p>
+              <div className="hero__actions">
+                <a className="btn" href={cvUrl} download={profile.cv.downloadName}>
+                  <Download aria-hidden="true" />
+                  Download CV
+                </a>
+                <Link className="btn btn--quiet" to="/about">
+                  About &amp; contact
+                </Link>
               </div>
-              <TrajectoryGraph className="max-h-[max(18rem,calc(100vh-29rem))]" />
+              <p className="meta">
+                {profile.affiliation.department}, {profile.affiliation.university}
+              </p>
             </div>
           </div>
+
+          <TrajectoryGraph />
         </div>
 
-        {/* Scroll Indicator */}
-        <button
-          onClick={scrollToContent}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-muted-foreground hover:text-primary transition-colors animate-bounce"
-          aria-label="Scroll to content"
-        >
-          <ChevronDown className="h-8 w-8" />
+        <button type="button" onClick={scrollToContent} className="scroll-cue" aria-label="Scroll to content">
+          <ChevronDown aria-hidden="true" />
         </button>
       </section>
 
-      {/* Featured Content */}
-      <div id="featured" className="container mx-auto px-4 py-20 space-y-24">
-        {/* AI Expertise */}
-        <SectionWrapper>
-          <div className="mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold mb-2">
-              Research <span className="text-primary">Focus</span>
-            </h2>
-            <p className="text-sm text-muted-foreground max-w-2xl">
-              I develop transferable AI methods, from model design and training to
-              interpretation, evaluation, and efficient implementation.
+      {/* Research focus: the lines of work, each opening its papers */}
+      <SectionWrapper id="featured" className="section">
+        <div className="container grid12 focus">
+          <div className="focus__head">
+            <h2>Research focus</h2>
+            <p className="lead">
+              I develop transferable AI methods, from model design and training to interpretation, evaluation, and
+              efficient implementation.
             </p>
           </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            {profile.expertise.map((item, index) => (
-              <article
-                key={item.area}
-                className="group p-6 rounded-lg border border-border bg-card/50 card-hover"
-              >
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">
-                    {item.area}
-                  </h3>
-                  <span className="font-mono text-xs text-primary/70">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                  {item.description}
-                </p>
-                <div className="flex flex-wrap gap-x-3 gap-y-1">
-                  {item.topics.map((topic) => (
-                    <span key={topic} className="text-xs text-foreground/70">
-                      {topic}
-                    </span>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        </SectionWrapper>
 
-        {/* Featured Papers */}
-        <SectionWrapper>
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold">
-              Featured <span className="text-primary">Publications</span>
-            </h2>
-            <Link
-              to="/papers"
-              className="text-sm text-muted-foreground hover:text-primary transition-colors link-underline"
-            >
-              View all publications →
+          <ul className="focus__rows">
+            {profile.expertise.map((item) => {
+              const tags = areaTags[item.area] ?? [];
+              const count = papers.filter((p) => p.tags.some((t) => tags.includes(t))).length;
+              const query = tags.map((t) => `tag=${encodeURIComponent(t)}`).join("&");
+              return (
+                <li key={item.area} className="focus__row">
+                  <h3>{item.area}</h3>
+                  <div>
+                    <p>{item.description}</p>
+                    <ul className="tag-list" aria-label={`${item.area} topics`}>
+                      {item.topics.map((topic) => (
+                        <li key={topic}>{topic}</li>
+                      ))}
+                    </ul>
+                    {count > 0 && (
+                      <Link className="link focus__more" to={`/papers?${query}`}>
+                        {count === 1 ? "Read the paper" : `Read the ${count} papers`}
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </SectionWrapper>
+
+      {/* Featured publications: an index, the newest leading */}
+      <SectionWrapper className="section">
+        <div className="container">
+          <div className="head">
+            <h2>Featured publications</h2>
+            <Link className="link head__aside" to="/papers">
+              All {papers.length} publications
             </Link>
           </div>
-          <div className="grid md:grid-cols-2 gap-6">
-            {featuredPapers.map((paper) => (
-              <PaperCard key={paper.id} paper={paper} />
+          <ul className="papers">
+            {featuredPapers.map((paper, i) => (
+              <li key={paper.id}>
+                <PaperCard paper={paper} lead={i === 0} />
+              </li>
             ))}
-          </div>
-        </SectionWrapper>
+          </ul>
+        </div>
+      </SectionWrapper>
 
-        {/* Featured Projects */}
-        <SectionWrapper>
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold">
-              Featured <span className="text-primary">Projects</span>
-            </h2>
-            <Link
-              to="/projects"
-              className="text-sm text-muted-foreground hover:text-primary transition-colors link-underline"
-            >
-              View all projects →
+      {/* Featured projects: the software with its numbers, the funded project with its facts */}
+      <SectionWrapper className="section section--l">
+        <div className="container">
+          <div className="head">
+            <h2>Featured projects</h2>
+            <Link className="link head__aside" to="/projects">
+              All {projects.length} projects
             </Link>
           </div>
-          <div className="grid md:grid-cols-2 gap-6">
-            {featuredProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
-            ))}
+          <div className="projects-split">
+            {wideProject && (
+              <div>
+                <ProjectCard project={wideProject} />
+                {wideProject.id === "go3-project" && (
+                  <dl className="figures">
+                    {go3Figures.map((f) => (
+                      <div key={f.value}>
+                        <dt>{f.label}</dt>
+                        <dd>{f.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {wideProject.id === "go3-project" && (
+                  <p className="meta figures__note">Best cases reported in the SoftwareX paper.</p>
+                )}
+              </div>
+            )}
+            {narrowProject && (
+              <div>
+                <ProjectCard project={narrowProject} />
+              </div>
+            )}
           </div>
-        </SectionWrapper>
+        </div>
+      </SectionWrapper>
 
-        {/* Recent Blog Posts */}
-        {recentPosts.length > 0 && (
-          <SectionWrapper>
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-2xl md:text-3xl font-bold">
-                Recent <span className="text-primary">Updates</span>
-              </h2>
-              <Link
-                to="/blog"
-                className="text-sm text-muted-foreground hover:text-primary transition-colors link-underline"
-              >
-                View all posts →
+      {/* Recent posts, when there are any */}
+      {recentPosts.length > 0 && (
+        <SectionWrapper className="section">
+          <div className="container">
+            <div className="head">
+              <h2>Recent updates</h2>
+              <Link className="link head__aside" to="/blog">
+                All posts
               </Link>
             </div>
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="rows">
               {recentPosts.map((post) => (
                 <BlogCard key={post.id} post={post} />
               ))}
             </div>
-          </SectionWrapper>
-        )}
-      </div>
-    </div>
+          </div>
+        </SectionWrapper>
+      )}
+    </>
   );
 };
 

@@ -1,8 +1,9 @@
-const VW = 960;
-const VH = 500;
-// Crop the empty top/bottom margins so the graph fits in the hero.
-const VIEW_Y = 60;
-const VIEW_H = 400;
+import { KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { profile } from "@/data/profile";
+
+// The map is drawn on a 1200 x 360 field; node positions are fractions of it.
+const VW = 1200;
+const VH = 345;
 
 type NodeType = "past" | "current" | "upcoming";
 type LabelDir = "above" | "below";
@@ -10,11 +11,12 @@ type LabelDir = "above" | "below";
 interface TNode {
   id: string;
   label: string;
-  sublabel: string;
   years: string;
-  cx: number;
-  cy: number;
-  r: number;
+  place: string;
+  short: string;
+  note?: string;
+  x: number;
+  y: number;
   type: NodeType;
   labelDir: LabelDir;
 }
@@ -22,80 +24,86 @@ interface TNode {
 const NODES: TNode[] = [
   {
     id: "institute",
-    label: "Secondary Education",
-    sublabel: "Cartagena (Spain)",
-    years: "≤ 2017",
-    cx: 80,
-    cy: 250,
-    r: 18,
+    short: "Cartagena, Spain",
+    label: "Secondary education",
+    years: "Until 2017",
+    place: "Cartagena, Spain",
+    x: 0.075,
+    y: 0.5,
     type: "past",
     labelDir: "above",
   },
   {
     id: "bsmath",
+    short: "Univ. de Murcia",
     label: "B.S. Mathematics",
-    sublabel: "Universidad de Murcia",
-    years: "2017 – 2022",
-    cx: 270,
-    cy: 140,
-    r: 22,
+    years: "2017 to 2022",
+    place: "Universidad de Murcia",
+    note: "Studied alongside Computer Science.",
+    x: 0.3,
+    y: 0.22,
     type: "past",
     labelDir: "above",
   },
   {
     id: "bscs",
+    short: "Univ. de Murcia",
     label: "B.S. Computer Science",
-    sublabel: "Universidad de Murcia",
-    years: "2017 – 2022",
-    cx: 270,
-    cy: 360,
-    r: 22,
+    years: "2017 to 2022",
+    place: "Universidad de Murcia",
+    note: "Studied alongside Mathematics.",
+    x: 0.3,
+    y: 0.78,
     type: "past",
     labelDir: "below",
   },
   {
     id: "master",
+    short: "Univ. de Murcia",
     label: "M.S. Big Data",
-    sublabel: "Universidad de Murcia",
-    years: "2022 – 2023",
-    cx: 460,
-    cy: 250,
-    r: 22,
+    years: "2022 to 2023",
+    place: "Universidad de Murcia",
+    note: "Big Data Analysis Technologies.",
+    x: 0.52,
+    y: 0.5,
     type: "past",
     labelDir: "above",
   },
   {
     id: "phd",
+    short: "Univ. de Murcia",
     label: "Ph.D. Computer Science",
-    sublabel: "University of Murcia · AI Research",
-    years: "2023 – Present",
-    cx: 650,
-    cy: 250,
-    r: 30,
+    years: "2023 to now",
+    place: "University of Murcia, AI research",
+    note: "Focus: Artificial Intelligence.",
+    x: 0.72,
+    y: 0.5,
     type: "current",
     labelDir: "above",
   },
   {
     id: "research",
-    label: "Research Stay",
-    sublabel: "Univ. Osnabrück + DFKI",
-    years: "2026 · Germany · 3 months",
-    cx: 650,
-    cy: 375,
-    r: 22,
+    short: "Osnabrück and DFKI",
+    label: "Research stay",
+    years: "2026, 3 months",
+    place: "Univ. Osnabrück and DFKI, Germany",
+    note: "Visiting AI researcher.",
+    x: 0.72,
+    y: 0.8,
     type: "past",
     labelDir: "below",
   },
   {
     id: "defence",
-    label: "Thesis Defence",
-    sublabel: "Ph.D. · Univ. Murcia",
-    years: "Planned · Dec 2026",
-    cx: 860,
-    cy: 250,
-    r: 25,
+    short: "Univ. de Murcia",
+    label: "Thesis defence",
+    years: "Jan 2027",
+    place: "Ph.D., Univ. Murcia",
+    note: "Planned.",
+    x: 0.92,
+    y: 0.5,
     type: "upcoming",
-    labelDir: "below",
+    labelDir: "above",
   },
 ];
 
@@ -109,305 +117,154 @@ const EDGES = [
   { from: "phd", to: "defence", upcoming: true },
 ];
 
+const byId = (id: string) => NODES.find((n) => n.id === id)!;
+
 function getPath(fromId: string, toId: string): string {
-  const from = NODES.find((n) => n.id === fromId)!;
-  const to = NODES.find((n) => n.id === toId)!;
-  const mx = (from.cx + to.cx) / 2;
-  return `M ${from.cx} ${from.cy} C ${mx} ${from.cy}, ${mx} ${to.cy}, ${to.cx} ${to.cy}`;
+  const a = byId(fromId);
+  const b = byId(toId);
+  const x1 = a.x * VW;
+  const y1 = a.y * VH;
+  const x2 = b.x * VW;
+  const y2 = b.y * VH;
+  const mx = (x1 + x2) / 2;
+  return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+}
+
+/** Every step that leads to `id`, itself included. */
+function pathTo(id: string): Set<string> {
+  const seen = new Set<string>([id]);
+  const stack = [id];
+  while (stack.length) {
+    const cur = stack.pop()!;
+    EDGES.filter((e) => e.to === cur).forEach((e) => {
+      if (!seen.has(e.from)) {
+        seen.add(e.from);
+        stack.push(e.from);
+      }
+    });
+  }
+  return seen;
+}
+
+/** "this month", "next month", "in 3 months", or null once the date has passed. */
+function relativeMonth(label: string): string | null {
+  const date = new Date(`1 ${label}`);
+  if (Number.isNaN(date.getTime())) return null;
+  const now = new Date();
+  const months = (date.getFullYear() - now.getFullYear()) * 12 + (date.getMonth() - now.getMonth());
+  if (months < 0) return null;
+  if (months === 0) return "this month";
+  if (months === 1) return "next month";
+  return `in ${months} months`;
 }
 
 export const TrajectoryGraph = ({ className = "" }: { className?: string }) => {
+  const figureRef = useRef<HTMLElement>(null);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const [selected, setSelected] = useState("phd");
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
+
+  const active = hovered ?? selected;
+  const lit = useMemo(() => pathTo(active), [active]);
+  const shown = byId(active);
+  const when = relativeMonth(profile.nextMilestone.date);
+
+  // The one small loop (the planned edge) runs only while the map is on screen.
+  useEffect(() => {
+    const node = figureRef.current;
+    if (!node) return;
+    const io = new IntersectionObserver(([entry]) => setLive(entry.isIntersecting));
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const index = NODES.findIndex((n) => n.id === selected);
+    const next = (index + step + NODES.length) % NODES.length;
+    setSelected(NODES[next].id);
+    buttons.current[next]?.focus();
+  };
+
   return (
-    <div className="w-full overflow-x-auto">
-      <div className="min-w-[580px]">
+    <figure
+      ref={figureRef}
+      className={`trajectory ${live ? "is-live" : ""} ${className}`}
+      aria-labelledby="trajectory-caption"
+    >
+      <figcaption className="trajectory__cap">
+        <span id="trajectory-caption">Academic trajectory. Choose a step to light the path that led to it.</span>
+        <span className="trajectory__next" role="status">
+          Next: {profile.nextMilestone.label}, {profile.nextMilestone.date}
+          {when ? ` (${when})` : ""}
+        </span>
+      </figcaption>
+
+      <div className="trajectory__map" role="group" aria-label="Steps, in order" onKeyDown={onKeyDown}>
         <svg
-          viewBox={`0 ${VIEW_Y} ${VW} ${VIEW_H}`}
-          className={`w-full ${className}`}
-          aria-label="Academic trajectory diagram"
+          className="trajectory__edges"
+          viewBox={`0 0 ${VW} ${VH}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
         >
-          <defs>
-            {/* Glow filter – cyan */}
-            <filter id="tg-glow-c" x="-80%" y="-80%" width="260%" height="260%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
-            {/* Glow filter – amber */}
-            <filter id="tg-glow-a" x="-80%" y="-80%" width="260%" height="260%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
-            {/* Glow filter – cyan strong (pulsing ring) */}
-            <filter id="tg-glow-cs" x="-120%" y="-120%" width="340%" height="340%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
-            {/* Edge gradients */}
-            <linearGradient id="tg-eg-std" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="hsl(190 100% 50%)" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="hsl(190 100% 50%)" stopOpacity="0.85" />
-            </linearGradient>
-            <linearGradient id="tg-eg-up" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="hsl(190 100% 55%)" stopOpacity="0.7" />
-              <stop offset="100%" stopColor="hsl(38 95% 58%)" stopOpacity="0.95" />
-            </linearGradient>
-
-            {/* Grid tile */}
-            <pattern id="tg-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path
-                d="M 40 0 L 0 0 0 40"
-                fill="none"
-                stroke="hsl(240 10% 18% / 0.22)"
-                strokeWidth="0.5"
-              />
-            </pattern>
-
-            <style>{`
-              @keyframes tg-flow {
-                to { stroke-dashoffset: -28; }
-              }
-              @keyframes tg-flow-up {
-                to { stroke-dashoffset: -40; }
-              }
-              @keyframes tg-ring {
-                0%, 100% { r: 42; opacity: 0.12; }
-                50%       { r: 48; opacity: 0.28; }
-              }
-              @keyframes tg-ring2 {
-                0%, 100% { r: 52; opacity: 0.05; }
-                50%       { r: 58; opacity: 0.14; }
-              }
-              .tg-ef  { stroke-dasharray: 8 6;  animation: tg-flow    1.9s linear infinite; }
-              .tg-efu { stroke-dasharray: 12 8; animation: tg-flow-up 1.5s linear infinite; }
-              .tg-r1  { animation: tg-ring  2.8s ease-in-out infinite; }
-              .tg-r2  { animation: tg-ring2 2.8s ease-in-out infinite 0.4s; }
-            `}</style>
-          </defs>
-
-          {/* Grid background */}
-          <rect width={VW} height={VH} fill="url(#tg-grid)" />
-
-          {/* ── Edges ── base (dim shadow) */}
           {EDGES.map((e, i) => (
             <path
-              key={`b${i}`}
+              key={`${e.from}-${e.to}`}
               d={getPath(e.from, e.to)}
-              fill="none"
-              stroke={
-                e.upcoming
-                  ? "hsl(38 95% 58% / 0.10)"
-                  : "hsl(190 100% 50% / 0.10)"
-              }
-              strokeWidth="2.5"
+              pathLength={e.upcoming ? undefined : 1}
+              className={[
+                "edge",
+                e.upcoming ? "edge--planned" : "edge--drawn",
+                !e.upcoming && lit.has(e.from) && lit.has(e.to) ? "is-lit" : "",
+              ].join(" ")}
+              style={{ ["--i" as string]: i }}
             />
           ))}
-
-          {/* ── Edges ── animated flow */}
-          {EDGES.map((e, i) => (
-            <path
-              key={`f${i}`}
-              d={getPath(e.from, e.to)}
-              fill="none"
-              stroke={e.upcoming ? "url(#tg-eg-up)" : "url(#tg-eg-std)"}
-              strokeWidth="2"
-              className={e.upcoming ? "tg-efu" : "tg-ef"}
-              style={{ animationDelay: `${i * 0.3}s` }}
-            />
-          ))}
-
-          {/* ── Nodes ── */}
-          {NODES.map((node) => {
-            const isCurrent = node.type === "current";
-            const isUpcoming = node.type === "upcoming";
-
-            const stroke = isUpcoming
-              ? "hsl(38 95% 60%)"
-              : isCurrent
-              ? "hsl(190 100% 65%)"
-              : "hsl(190 100% 50%)";
-            const dotFill = isUpcoming ? "hsl(38 95% 60%)" : "hsl(190 100% 50%)";
-            const yearsColor = isUpcoming ? "hsl(38 95% 62%)" : "hsl(190 100% 52%)";
-            const filter = isUpcoming ? "url(#tg-glow-a)" : "url(#tg-glow-c)";
-
-            // Label anchors
-            const above = {
-              main: node.cy - node.r - 13,
-              sub: node.cy - node.r - 27,
-              years: node.cy - node.r - 41,
-            };
-            const below = {
-              main: node.cy + node.r + 20,
-              sub: node.cy + node.r + 34,
-              years: node.cy + node.r + 48,
-            };
-            const lbl = node.labelDir === "above" ? above : below;
-
-            return (
-              <g key={node.id}>
-                {/* Pulsing rings – current node only */}
-                {isCurrent && (
-                  <>
-                    <circle
-                      cx={node.cx}
-                      cy={node.cy}
-                      r={42}
-                      fill="none"
-                      stroke="hsl(190 100% 50%)"
-                      strokeWidth="1.5"
-                      className="tg-r1"
-                      filter="url(#tg-glow-cs)"
-                    />
-                    <circle
-                      cx={node.cx}
-                      cy={node.cy}
-                      r={52}
-                      fill="none"
-                      stroke="hsl(190 100% 50%)"
-                      strokeWidth="0.8"
-                      className="tg-r2"
-                      filter="url(#tg-glow-cs)"
-                    />
-                  </>
-                )}
-
-                {/* Soft area glow */}
-                <circle
-                  cx={node.cx}
-                  cy={node.cy}
-                  r={node.r + 8}
-                  fill={
-                    isUpcoming
-                      ? "hsl(38 95% 60% / 0.07)"
-                      : "hsl(190 100% 50% / 0.07)"
-                  }
-                  filter={filter}
-                />
-
-                {/* Main circle */}
-                <circle
-                  cx={node.cx}
-                  cy={node.cy}
-                  r={node.r}
-                  fill="hsl(240 10% 6%)"
-                  stroke={stroke}
-                  strokeWidth={isCurrent ? 2.5 : 1.5}
-                  filter={filter}
-                />
-
-                {/* Inner dot */}
-                <circle
-                  cx={node.cx}
-                  cy={node.cy}
-                  r={isCurrent ? 7 : 4}
-                  fill={dotFill}
-                  filter={filter}
-                />
-
-                {/* Labels */}
-                <text
-                  x={node.cx}
-                  y={lbl.main}
-                  textAnchor="middle"
-                  fill="hsl(0 0% 95%)"
-                  fontSize={isCurrent ? "13" : "12"}
-                  fontWeight="600"
-                  fontFamily="'JetBrains Mono', 'Fira Code', monospace"
-                >
-                  {node.label}
-                </text>
-                <text
-                  x={node.cx}
-                  y={lbl.sub}
-                  textAnchor="middle"
-                  fill="hsl(240 5% 58%)"
-                  fontSize="10"
-                  fontFamily="'JetBrains Mono', 'Fira Code', monospace"
-                >
-                  {node.sublabel}
-                </text>
-                <text
-                  x={node.cx}
-                  y={lbl.years}
-                  textAnchor="middle"
-                  fill={yearsColor}
-                  fontSize="9"
-                  opacity="0.85"
-                  fontFamily="'JetBrains Mono', 'Fira Code', monospace"
-                >
-                  {node.years}
-                </text>
-
-                {/* CURRENT badge – below the circle */}
-                {isCurrent && (
-                  <g>
-                    <rect
-                      x={node.cx - 34}
-                      y={node.cy + node.r + 8}
-                      width="68"
-                      height="16"
-                      rx="3"
-                      fill="hsl(190 100% 50% / 0.08)"
-                      stroke="hsl(190 100% 50% / 0.35)"
-                      strokeWidth="0.5"
-                    />
-                    <text
-                      x={node.cx}
-                      y={node.cy + node.r + 20}
-                      textAnchor="middle"
-                      fill="hsl(190 100% 62%)"
-                      fontSize="8"
-                      fontWeight="700"
-                      letterSpacing="1.5"
-                      fontFamily="'JetBrains Mono', 'Fira Code', monospace"
-                    >
-                      CURRENT
-                    </text>
-                  </g>
-                )}
-
-                {/* UPCOMING badge – above the circle */}
-                {isUpcoming && (
-                  <g>
-                    <rect
-                      x={node.cx - 40}
-                      y={node.cy - node.r - 26}
-                      width="80"
-                      height="16"
-                      rx="3"
-                      fill="hsl(38 95% 58% / 0.10)"
-                      stroke="hsl(38 95% 58% / 0.40)"
-                      strokeWidth="0.5"
-                    />
-                    <text
-                      x={node.cx}
-                      y={node.cy - node.r - 14}
-                      textAnchor="middle"
-                      fill="hsl(38 95% 65%)"
-                      fontSize="8"
-                      fontWeight="700"
-                      letterSpacing="1.2"
-                      fontFamily="'JetBrains Mono', 'Fira Code', monospace"
-                    >
-                      PLANNED
-                    </text>
-                  </g>
-                )}
-              </g>
-            );
-          })}
         </svg>
+
+        {NODES.map((node, i) => (
+          <button
+            key={node.id}
+            ref={(el) => (buttons.current[i] = el)}
+            type="button"
+            className={[
+              "tnode",
+              `tnode--${node.labelDir}`,
+              node.type === "current" ? "tnode--current" : "",
+              node.type === "upcoming" ? "tnode--planned" : "",
+              node.id === active ? "is-on" : "",
+              lit.has(node.id) ? "is-path" : "",
+            ].join(" ")}
+            style={{ ["--x" as string]: node.x, ["--y" as string]: node.y }}
+            aria-pressed={node.id === selected}
+            onClick={() => setSelected(node.id)}
+            onFocus={() => setSelected(node.id)}
+            onPointerEnter={() => setHovered(node.id)}
+            onPointerLeave={() => setHovered(null)}
+          >
+            <span className="tnode__marker" aria-hidden="true" />
+            <span className="tnode__label">
+              <span className="tnode__years">{node.years}</span>
+              <span className="tnode__title">{node.label}</span>
+              <span className="tnode__place">{node.short}</span>
+            </span>
+          </button>
+        ))}
       </div>
-    </div>
+
+      <div className="trajectory__detail" aria-live="polite">
+        <span className={`trajectory__detail-years ${shown.type === "upcoming" ? "is-planned" : ""}`}>
+          {shown.years}
+        </span>
+        <span>
+          <span className="trajectory__detail-title">{shown.label}</span>
+          <span className="trajectory__detail-place">, {shown.place}</span>
+        </span>
+        <span className="trajectory__detail-note">{shown.note}</span>
+      </div>
+    </figure>
   );
 };

@@ -1,10 +1,9 @@
-import { useState, useMemo } from "react";
-import { Filter } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { SlidersHorizontal } from "lucide-react";
 import { SectionWrapper } from "@/components/SectionWrapper";
 import { PaperCard } from "@/components/PaperCard";
 import { papers, allTags, allTypes, PaperType } from "@/data/papers";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 const typeLabels: Record<PaperType, string> = {
   journal: "Journal",
@@ -15,16 +14,45 @@ const typeLabels: Record<PaperType, string> = {
 };
 
 const Papers = () => {
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [selectedTags, setSelectedTags] = useState<string[]>(() =>
+    new URLSearchParams(location.search).getAll("tag").filter((t) => allTags.includes(t)),
+  );
   const [selectedTypes, setSelectedTypes] = useState<PaperType[]>([]);
+  const [query, setQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [allTopics, setAllTopics] = useState(false);
+
+  // Keep the chosen topics in the address, so a filtered list can be linked.
+  useEffect(() => {
+    const next = new URLSearchParams();
+    selectedTags.forEach((t) => next.append("tag", t));
+    const search = next.toString() ? `?${next}` : "";
+    if (search !== location.search) {
+      navigate({ search, hash: location.hash }, { replace: true, preventScrollReset: true });
+    }
+  }, [selectedTags, navigate, location.search, location.hash]);
 
   const filteredPapers = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return papers.filter((paper) => {
       const matchesTags = selectedTags.length === 0 || selectedTags.some((tag) => paper.tags.includes(tag));
       const matchesTypes = selectedTypes.length === 0 || selectedTypes.includes(paper.type);
-      return matchesTags && matchesTypes;
+      const matchesQuery =
+        q === "" ||
+        [paper.title, paper.venue, paper.authors.join(" "), paper.tags.join(" "), paper.abstract]
+          .join(" ")
+          .toLowerCase()
+          .includes(q);
+      return matchesTags && matchesTypes && matchesQuery;
     });
-  }, [selectedTags, selectedTypes]);
+  }, [selectedTags, selectedTypes, query]);
+
+  const years = useMemo(
+    () => Array.from(new Set(filteredPapers.map((p) => p.year))).sort((a, b) => b - a),
+    [filteredPapers],
+  );
 
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
@@ -38,103 +66,142 @@ const Papers = () => {
     );
   };
 
+  const hasFilters = selectedTags.length > 0 || selectedTypes.length > 0 || query.trim() !== "";
+  const clearFilters = () => {
+    setSelectedTags([]);
+    setSelectedTypes([]);
+    setQuery("");
+  };
+
+  const countFor = (tag: string) => papers.filter((p) => p.tags.includes(tag)).length;
+  const typesInUse = allTypes.filter((type) => papers.some((p) => p.type === type));
+
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="container mx-auto px-4">
-        {/* Header */}
-        <SectionWrapper className="mb-12">
-          <h1 className="text-3xl md:text-4xl font-bold mb-4">
-            <span className="text-primary">&lt;</span>
-            Publications
-            <span className="text-primary">/&gt;</span>
-          </h1>
-          <p className="text-muted-foreground max-w-2xl">
-            Research on language models, graph neural networks, representation
-            learning, explainability, and robust predictive systems.
+    <div className="page">
+      <div className="container">
+        <SectionWrapper className="page-head">
+          <h1>Publications</h1>
+          <p className="lead">
+            Research on language models, graph neural networks, representation learning, explainability, and
+            predictive systems.
           </p>
         </SectionWrapper>
 
-        {/* Filters */}
-        <SectionWrapper className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Filter by topic:</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {allTags.map((tag) => (
-              <Badge
-                key={tag}
-                variant={selectedTags.includes(tag) ? "default" : "outline"}
-                className={cn(
-                  "cursor-pointer transition-all duration-200",
-                  selectedTags.includes(tag)
-                    ? "bg-primary text-primary-foreground"
-                    : "hover:bg-primary/10 hover:border-primary"
+        <div className="with-rail">
+          <aside className="with-rail__rail filters" data-open={filtersOpen} aria-label="Filter publications">
+            <div className="search">
+              <label htmlFor="paper-search">Search</label>
+              <input
+                id="paper-search"
+                name="q"
+                type="search"
+                autoComplete="off"
+                placeholder="Title, author, venue or method"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+
+            <button
+              type="button"
+              className="btn btn--quiet filters__toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="paper-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              {filtersOpen ? "Hide filters" : "Filter by topic and type"}
+            </button>
+
+            <div className="filters__body filters" id="paper-filters">
+              <fieldset>
+                <legend>Topic</legend>
+                <div className="filters__chips">
+                  {allTags
+                    .filter((tag) => allTopics || countFor(tag) > 1 || selectedTags.includes(tag))
+                    .map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      className="chip"
+                      aria-pressed={selectedTags.includes(tag)}
+                      onClick={() => toggleTag(tag)}
+                    >
+                      {tag}
+                      <span className="chip__count">{countFor(tag)}</span>
+                    </button>
+                  ))}
+                </div>
+                {allTags.some((tag) => countFor(tag) <= 1 && !selectedTags.includes(tag)) && (
+                  <button
+                    type="button"
+                    className="clear more-topics"
+                    aria-expanded={allTopics}
+                    onClick={() => setAllTopics((open) => !open)}
+                  >
+                    {allTopics ? "Fewer topics" : "More topics"}
+                  </button>
                 )}
-                onClick={() => toggleTag(tag)}
-              >
-                {tag}
-              </Badge>
+              </fieldset>
+
+              <fieldset>
+                <legend>Type</legend>
+                <div className="filters__chips">
+                  {typesInUse.map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      className="chip"
+                      aria-pressed={selectedTypes.includes(type)}
+                      onClick={() => toggleType(type)}
+                    >
+                      {typeLabels[type]}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          </aside>
+
+          <div className="with-rail__main">
+            <div className="results-bar">
+              <p role="status">
+                Showing {filteredPapers.length} of {papers.length} publications
+              </p>
+              {hasFilters && (
+                <button type="button" onClick={clearFilters} className="clear">
+                  Clear filters
+                </button>
+              )}
+            </div>
+
+            {years.map((year) => (
+              <section key={year} className="year-group" aria-labelledby={`year-${year}`}>
+                <h2 className="year-group__label" id={`year-${year}`}>
+                  {year}
+                </h2>
+                <ul className="papers">
+                  {filteredPapers
+                    .filter((paper) => paper.year === year)
+                    .map((paper) => (
+                      <li key={paper.id}>
+                        <PaperCard paper={paper} onTagSelect={(tag) => setSelectedTags([tag])} />
+                      </li>
+                    ))}
+                </ul>
+              </section>
             ))}
-          </div>
-          <div className="flex items-center gap-3 mb-4 mt-4">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Filter by type:</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {allTypes.map((type) => (
-              <Badge
-                key={type}
-                variant={selectedTypes.includes(type) ? "default" : "outline"}
-                className={cn(
-                  "cursor-pointer transition-all duration-200",
-                  selectedTypes.includes(type)
-                    ? "bg-primary text-primary-foreground"
-                    : "hover:bg-primary/10 hover:border-primary"
-                )}
-                onClick={() => toggleType(type)}
-              >
-                {typeLabels[type]}
-              </Badge>
-            ))}
-            {(selectedTags.length > 0 || selectedTypes.length > 0) && (
-              <button
-                onClick={() => { setSelectedTags([]); setSelectedTypes([]); }}
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors underline"
-              >
-                Clear filters
-              </button>
+
+            {filteredPapers.length === 0 && (
+              <div className="empty">
+                <p>No papers match the selected filters.</p>
+                <button type="button" className="btn btn--quiet" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              </div>
             )}
           </div>
-        </SectionWrapper>
-
-        {/* Results count */}
-        <div className="mb-6">
-          <p className="text-sm text-muted-foreground">
-            Showing {filteredPapers.length} of {papers.length} publications
-          </p>
         </div>
-
-        {/* Papers Grid */}
-        <div className="space-y-6">
-          {filteredPapers.map((paper, index) => (
-            <div
-              key={paper.id}
-              className="animate-fade-in-up"
-              style={{ animationDelay: `${index * 0.1}s` }}
-            >
-              <PaperCard paper={paper} />
-            </div>
-          ))}
-        </div>
-
-        {filteredPapers.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">
-              No papers match the selected filters.
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );

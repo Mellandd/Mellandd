@@ -1,6 +1,8 @@
 export interface ReviewingActivity {
   id: string;
   venue: string;
+  shortName?: string;
+  kind: "conference" | "journal";
   role: string;
   years: number[];
 }
@@ -26,7 +28,25 @@ export const reviewingActivities: ReviewingActivity[] = [
   {
     id: "ijcai-pc",
     venue: "International Joint Conference on Artificial Intelligence (IJCAI-ECAI)",
+    shortName: "IJCAI-ECAI",
+    kind: "conference",
     role: "Program Committee",
+    years: [2026],
+  },
+  {
+    id: "kbs-reviewer",
+    venue: "Knowledge-Based Systems, Elsevier",
+    shortName: "Knowledge-Based Systems",
+    kind: "journal",
+    role: "Journal reviewer",
+    years: [2026],
+  },
+  {
+    id: "bioinformatics-reviewer",
+    venue: "Bioinformatics, Oxford University Press",
+    shortName: "Bioinformatics",
+    kind: "journal",
+    role: "Journal reviewer",
     years: [2026],
   },
 ];

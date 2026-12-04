@@ -1,22 +1,17 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { ChevronDown, ExternalLink, Github, FileText } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Paper, PaperType } from "@/data/papers";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { profile } from "@/data/profile";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface PaperCardProps {
   paper: Paper;
+  /** Set the paper apart as the lead row of an index. */
+  lead?: boolean;
+  /** On the publications page a tag filters the list; elsewhere it links there. */
+  onTagSelect?: (tag: string) => void;
 }
-
-const typeColors: Record<PaperType, string> = {
-  journal: "bg-blue-500/20 text-blue-400 border-blue-500/30",
-  conference: "bg-green-500/20 text-green-400 border-green-500/30",
-  preprint: "bg-orange-500/20 text-orange-400 border-orange-500/30",
-  poster: "bg-purple-500/20 text-purple-400 border-purple-500/30",
-  talk: "bg-pink-500/20 text-pink-400 border-pink-500/30",
-};
 
 const typeLabels: Record<PaperType, string> = {
   journal: "Journal",
@@ -34,106 +29,81 @@ const linkLabels: Record<PaperType, string> = {
   talk: "Slides",
 };
 
-export const PaperCard = ({ paper }: PaperCardProps) => {
+const isOwner = (author: string) => profile.publicationNames.includes(author);
+
+export const PaperCard = ({ paper, lead = false, onTagSelect }: PaperCardProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const abstractId = `${paper.id}-abstract`;
 
   return (
-    <article className="group relative p-6 rounded-lg border border-border bg-card/50 card-hover">
-      {/* Featured indicator */}
-      {paper.featured && (
-        <div className="absolute top-0 right-0 w-20 h-20 overflow-hidden">
-          <div className="absolute top-3 right-[-35px] w-[120px] text-center text-xs font-medium py-1 bg-primary text-primary-foreground rotate-45">
-            Featured
-          </div>
-        </div>
-      )}
+    <article className={`paper ${lead ? "paper--lead" : ""}`} id={paper.id}>
+      <p className="paper__year">
+        <span className="paper__yr">{paper.year}</span>
+        <span className="paper__type">{typeLabels[paper.type]}</span>
+      </p>
 
-      <div className="space-y-3">
-        {/* Title */}
-        <h3 className="text-lg font-semibold leading-tight group-hover:text-primary transition-colors pr-12">
-          {paper.title}
-        </h3>
+      <div className="paper__main">
+        <h3 className="paper__title">{paper.title}</h3>
 
-        {/* Authors & Venue */}
-        <div className="text-sm text-muted-foreground">
-          <p>{paper.authors.join(", ")}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className={cn("text-xs", typeColors[paper.type])}>
-              {typeLabels[paper.type]}
-            </Badge>
-            <span className="text-primary font-medium">{paper.venue}</span>
-            <span>•</span>
-            <span>{paper.year}</span>
-          </p>
-        </div>
-
-        {/* Tags */}
-        <div className="flex flex-wrap gap-2">
-          {paper.tags.map((tag) => (
-            <Badge key={tag} variant="secondary" className="text-xs">
-              {tag}
-            </Badge>
+        <p className="paper__authors">
+          {paper.authors.map((author, i) => (
+            <span key={author}>
+              {isOwner(author) ? <strong>{author}</strong> : author}
+              {i < paper.authors.length - 1 ? ", " : ""}
+            </span>
           ))}
-        </div>
+        </p>
 
-        {/* Abstract (Collapsible) */}
+        <p className="paper__venue">{paper.venue}</p>
+
+        <ul className="tag-list" aria-label="Topics">
+          {paper.tags.map((tag) => (
+            <li key={tag}>
+              {onTagSelect ? (
+                <button type="button" className="tag-link" onClick={() => onTagSelect(tag)}>
+                  {tag}
+                </button>
+              ) : (
+                <Link className="tag-link" to={`/papers?tag=${encodeURIComponent(tag)}`}>
+                  {tag}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+
         <Collapsible open={isOpen} onOpenChange={setIsOpen}>
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="p-0 h-auto hover:bg-transparent">
-              <span className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                {isOpen ? "Hide" : "Show"} Abstract
-              </span>
-              <ChevronDown
-                className={cn(
-                  "ml-1 h-4 w-4 text-muted-foreground transition-transform duration-200",
-                  isOpen && "rotate-180"
-                )}
-              />
-            </Button>
+            <button type="button" className="paper__toggle" aria-controls={abstractId}>
+              {isOpen ? "Hide" : "Show"} abstract
+              <ChevronDown aria-hidden="true" />
+            </button>
           </CollapsibleTrigger>
-          <CollapsibleContent className="pt-3">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {paper.abstract}
-            </p>
+          <CollapsibleContent id={abstractId} className="pt-3">
+            <p className="paper__abstract">{paper.abstract}</p>
           </CollapsibleContent>
         </Collapsible>
+      </div>
 
-        {/* Links */}
-        <div className="flex flex-wrap gap-2 pt-2">
-          {paper.links.pdf && (
-            <a
-              href={paper.links.pdf}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-secondary hover:bg-secondary/80 transition-colors"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              PDF
-            </a>
-          )}
-          {paper.links.arxiv && (
-            <a
-              href={paper.links.arxiv}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-secondary hover:bg-secondary/80 transition-colors"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              {linkLabels[paper.type]}
-            </a>
-          )}
-          {paper.links.code && (
-            <a
-              href={paper.links.code}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-secondary hover:bg-secondary/80 transition-colors"
-            >
-              <Github className="h-3.5 w-3.5" />
-              Code
-            </a>
-          )}
-        </div>
+      <div className="paper__actions">
+        {paper.links.pdf && (
+          <a className="btn btn--quiet paper__link" href={paper.links.pdf} target="_blank" rel="noopener noreferrer">
+            <FileText aria-hidden="true" />
+            PDF
+          </a>
+        )}
+        {paper.links.arxiv && (
+          <a className="btn btn--quiet paper__link" href={paper.links.arxiv} target="_blank" rel="noopener noreferrer">
+            <ExternalLink aria-hidden="true" />
+            {linkLabels[paper.type]}
+          </a>
+        )}
+        {paper.links.code && (
+          <a className="btn btn--quiet paper__link" href={paper.links.code} target="_blank" rel="noopener noreferrer">
+            <Github aria-hidden="true" />
+            Code
+          </a>
+        )}
       </div>
     </article>
   );

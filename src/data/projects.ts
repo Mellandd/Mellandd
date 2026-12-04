@@ -36,6 +36,7 @@ export const projects: Project[] = [
     links: {},
     funding: "RIAM INTELEARNING LAB, S.L.",
     role: "Researcher",
+    duration: "Sep 2025–present",
   },
   {
     id: "calm",

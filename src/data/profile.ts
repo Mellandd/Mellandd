@@ -12,6 +12,7 @@ interface SocialLinks {
   github: string;
   scholar: string;
   linkedin: string;
+  orcid?: string;
   twitter?: string;
 }
 
@@ -88,9 +89,9 @@ export const profile: Profile = {
   },
   nextMilestone: {
     label: "PhD thesis defence",
-    date: "Dec 2026",
+    date: "Jan 2027",
   },
-  bio: `I'm an AI researcher and PhD candidate, with my thesis defence planned for December 2026, developing deep learning methods for language, graphs, and structured knowledge. My work spans large language models, graph neural networks, representation learning, knowledge graphs, and explainable AI.
+  bio: `I'm an AI researcher and PhD candidate, with my thesis defence planned for January 2027, developing deep learning methods for language, graphs, and structured knowledge. My work spans large language models, graph neural networks, representation learning, knowledge graphs, and explainable AI.
 
 I study how learned representations can be aligned with structured knowledge, made easier to interpret, and deployed reliably under real-world constraints. My research includes contrastive fine-tuning of language models, heterogeneous graph learning, embedding interpretation, link prediction, and concept-drift-aware prediction.
 
@@ -190,7 +191,7 @@ I validate these methods in demanding scientific and healthcare settings, but th
     {
       degree: "Ph.D. in Computer Science",
       institution: "University of Murcia",
-      years: "2023 - 2026 (expected)",
+      years: "2023 - 2027 (expected)",
       focus: "Artificial Intelligence",
     },
     {
@@ -216,6 +217,7 @@ I validate these methods in demanding scientific and healthcare settings, but th
     scholar: "https://scholar.google.es/citations?user=7asCEJwAAAAJ",
 //    twitter: "https://twitter.com/username",
     linkedin: "https://linkedin.com/in/jose-luis-mellina",
+    orcid: "https://orcid.org/0009-0003-9499-6602",
   },
   cv: {
     path: "cv.pdf",

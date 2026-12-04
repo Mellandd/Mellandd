@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
+import { ParticleBackground } from "@/components/ParticleBackground";
 import Index from "./pages/Index";
 import Papers from "./pages/Papers";
 import Projects from "./pages/Projects";
@@ -24,8 +25,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/+$/, "")}>
         <div className="flex flex-col min-h-screen">
+          <ParticleBackground />
           <Navigation />
-          <main className="flex-1">
+          <main className="flex-1" id="main" tabIndex={-1}>
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/papers" element={<Papers />} />

@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { profile } from "@/data/profile";
 import { blogPosts } from "@/data/blog";
+import { publicAssetUrl } from "@/lib/public-assets";
 
 const navItems = [
   { label: "Home", path: "/" },
@@ -19,76 +18,94 @@ const navItems = [
 export const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const cvUrl = publicAssetUrl(profile.cv.path);
+
+  // Close the sheet whenever the route changes.
+  useEffect(() => setIsOpen(false), [location.pathname]);
+
+  // A new page starts at its top, or at the row its address names (/papers#go3).
+  useEffect(() => {
+    if (!location.hash) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    const id = decodeURIComponent(location.hash.slice(1));
+    const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [location.pathname, location.hash]);
+
+  const isCurrent = (path: string) =>
+    path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-      <nav className="container mx-auto px-4 h-16 flex items-center justify-between">
-        {/* Logo */}
-        <Link 
-          to="/" 
-          className="text-lg font-semibold tracking-tight hover:text-primary transition-colors font-pixel"
-        >
-          <span className="text-primary">&lt;</span>
-          {profile.initials}
-          <span className="text-primary">/&gt;</span>
-        </Link>
+    <header className="site-nav">
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <div className="container">
+        <nav className="site-nav__pill" aria-label="Primary">
+          <Link to="/" className="wordmark" aria-label={`${profile.name}, home`}>
+            <span className="wordmark__br" aria-hidden="true">&lt;</span>
+            {profile.initials}
+            <span className="wordmark__br" aria-hidden="true">/&gt;</span>
+          </Link>
 
-        {/* Desktop Navigation */}
-        <ul className="hidden md:flex items-center gap-1">
-          {navItems.map((item) => (
-            <li key={item.path}>
-              <Link
-                to={item.path}
-                className={cn(
-                  "px-4 py-2 text-sm font-medium rounded-md transition-all duration-200",
-                  "hover:text-primary hover:bg-primary/10",
-                  location.pathname === item.path
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground"
-                )}
-              >
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-
-        {/* Mobile Menu Button */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="Toggle menu"
-        >
-          {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </Button>
-
-        {/* Mobile Navigation */}
-        {isOpen && (
-          <div className="absolute top-16 left-0 right-0 bg-background/95 backdrop-blur-md border-b border-border md:hidden">
-            <ul className="container mx-auto px-4 py-4 space-y-1">
-              {navItems.map((item) => (
+          <ul className="site-nav__links">
+            {navItems
+              .filter((item) => item.path !== "/")
+              .map((item) => (
                 <li key={item.path}>
                   <Link
                     to={item.path}
-                    onClick={() => setIsOpen(false)}
-                    className={cn(
-                      "block px-4 py-3 text-sm font-medium rounded-md transition-all duration-200",
-                      "hover:text-primary hover:bg-primary/10",
-                      location.pathname === item.path
-                        ? "text-primary bg-primary/10"
-                        : "text-muted-foreground"
-                    )}
+                    className="site-nav__link"
+                    aria-current={isCurrent(item.path) ? "page" : undefined}
                   >
                     {item.label}
                   </Link>
                 </li>
               ))}
+          </ul>
+
+          <a className="btn btn--quiet site-nav__cv" href={cvUrl} target="_blank" rel="noopener noreferrer">
+            CV
+          </a>
+
+          <button
+            type="button"
+            className="site-nav__toggle"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Toggle menu"
+            aria-expanded={isOpen}
+            aria-controls="site-nav-sheet"
+          >
+            {isOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
+        </nav>
+
+        {isOpen && (
+          <div className="site-nav__sheet" id="site-nav-sheet">
+            <ul>
+              {navItems.map((item) => (
+                <li key={item.path}>
+                  <Link
+                    to={item.path}
+                    onClick={() => setIsOpen(false)}
+                    className="site-nav__link"
+                    aria-current={isCurrent(item.path) ? "page" : undefined}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <a className="site-nav__link" href={cvUrl} target="_blank" rel="noopener noreferrer">
+                  CV
+                </a>
+              </li>
             </ul>
           </div>
         )}
-      </nav>
+      </div>
     </header>
   );
 };
